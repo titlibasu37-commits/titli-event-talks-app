@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Talks Event Schedule</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #0056b3;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .search-container input {
+            padding: 10px;
+            width: 70%;
+            border: 1px solid #ddd;
+            border-radius: 4px 0 0 4px;
+            font-size: 16px;
+        }
+        .search-container button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .search-container button:hover {
+            background-color: #0056b3;
+        }
+        .talk-list {
+            display: grid;
+            gap: 20px;
+        }
+        .talk-item {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 5px solid #007bff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .talk-item.lunch {
+            border-left: 5px solid #28a745;
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+            text-align: center;
+        }
+        .talk-item h2 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+        .talk-item .time {
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .talk-item .speakers {
+            font-style: italic;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .talk-item .category {
+            background-color: #007bff;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            margin-right: 5px;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+        .talk-item p {
+            line-height: 1.6;
+        }
+        .no-results {
+            text-align: center;
+            color: #888;
+            font-size: 1.2em;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Technical Talks Event Schedule</h1>
+        
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Search by category (e.g., AI, JavaScript)">
+            <button id="searchButton">Search</button>
+        </div>
+
+        <div id="schedule" class="talk-list">
+            <!-- Schedule will be loaded here by JavaScript -->
+        </div>
+        <div id="noResults" class="no-results" style="display: none;">
+            No talks found for this category.
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/schedule';
+        const scheduleContainer = document.getElementById('schedule');
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const noResultsMessage = document.getElementById('noResults');
+        let allTalks = [];
+
+        async function fetchSchedule() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                allTalks = data;
+                renderSchedule(allTalks);
+            } catch (error) {
+                console.error('Could not fetch schedule:', error);
+                scheduleContainer.innerHTML = '<p style="color: red; text-align: center;">Failed to load schedule. Please ensure the Node.js server is running.</p>';
+            }
+        }
+
+        function renderSchedule(talksToRender) {
+            scheduleContainer.innerHTML = ''; // Clear previous schedule
+            if (talksToRender.length === 0) {
+                noResultsMessage.style.display = 'block';
+                return;
+            } else {
+                noResultsMessage.style.display = 'none';
+            }
+
+            talksToRender.forEach(talk => {
+                const talkItem = document.createElement('div');
+                talkItem.classList.add('talk-item');
+                if (talk.id === 'lunch') {
+                    talkItem.classList.add('lunch');
+                    talkItem.innerHTML = `
+                        <div class="time">${talk.startTime} - ${talk.endTime}</div>
+                        <h2>${talk.title}</h2>
+                        <p>${talk.description}</p>
+                    `;
+                } else {
+                    talkItem.innerHTML = `
+                        <div class="time">${talk.startTime} - ${talk.endTime}</div>
+                        <h2>${talk.title}</h2>
+                        <div class="speakers">Speakers: ${talk.speakers.join(', ')}</div>
+                        <div class="categories">
+                            ${talk.category.map(cat => `<span class="category">${cat}</span>`).join('')}
+                        </div>
+                        <p>${talk.description}</p>
+                    `;
+                }
+                scheduleContainer.appendChild(talkItem);
+            });
+        }
+
+        function filterTalks() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            if (!searchTerm) {
+                renderSchedule(allTalks); // Show all talks if search is empty
+                return;
+            }
+
+            const filtered = allTalks.filter(talk => 
+                talk.category && talk.category.some(cat => cat.toLowerCase().includes(searchTerm))
+            );
+            renderSchedule(filtered);
+        }
+
+        searchButton.addEventListener('click', filterTalks);
+        searchInput.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter') {
+                filterTalks();
+            }
+        });
+        
+        // Initial fetch when the page loads
+        fetchSchedule();
+    </script>
+</body>
+</html>
